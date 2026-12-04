@@ -1,0 +1,6 @@
+id=devspoof
+name=DevSpoof
+version=v0.1.0
+versionCode=1
+author=you
+description=Per-app device and GPU spoofing with an on-device WebUI. Requires Zygisk.

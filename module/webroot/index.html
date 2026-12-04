@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DevSpoof</title>
+<style>
+:root{--bg:#0b0c10;--card:#14161d;--line:#232736;--tx:#e9ebf5;--mut:#8b90a8;--ac:#8b93ff;--ok:#3ddc97;--bad:#ff7070;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 110px}
+h1{font-size:28px;margin:0 0 14px;letter-spacing:-.5px}
+h2{font-size:13px;color:var(--mut);font-weight:600;margin:20px 4px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 16px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.row b{font-weight:500;text-align:right;word-break:break-all}.row span{color:var(--mut)}
+.hero{border-radius:22px;padding:20px;background:linear-gradient(135deg,#2a2f6b,#14161d 70%);border:1px solid var(--line)}
+.hero .t{font-size:34px;font-weight:700;letter-spacing:-1px}.hero p{margin:4px 0 12px;color:var(--mut)}
+.pill{display:inline-block;padding:3px 11px;border-radius:99px;font-size:12px;border:1px solid var(--line);margin-right:6px}
+.pill.ok{color:var(--ok);border-color:#1e6b4c}.pill.gpu{color:#e8b64d;border-color:#6b5420}.pill.dev{color:#5fd4e8;border-color:#1c5d69}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:10px;border-radius:99px;font:inherit}
+.seg button.on{background:#222640;color:var(--tx)}
+.bar{display:flex;gap:8px;margin-bottom:12px}
+input,select{width:100%;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit}
+.btn{background:#1d2150;color:var(--ac);border:1px solid #343a8a;border-radius:14px;padding:12px 16px;font:inherit;white-space:nowrap}
+.btn.pri{background:var(--ac);color:#0b0c10;border:0;font-weight:600}
+.item{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.item .n{font-weight:600}.item .s{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace;word-break:break-all}
+.item .x{background:none;border:0;color:var(--mut);font-size:20px;padding:6px 10px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;background:#101219ee;border:1px solid var(--line);border-radius:99px;padding:6px;backdrop-filter:blur(10px)}
+nav button{border:0;background:none;color:var(--mut);padding:10px 22px;border-radius:99px;font:inherit}
+nav button.on{background:#222640;color:var(--tx)}
+.sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:5}
+.sheet.show{display:flex}
+.sheet>div{width:100%;max-height:88vh;overflow:auto;background:#101219;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.sheet label{display:block;color:var(--mut);font-size:13px;margin:12px 4px 6px}
+.plist{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:14px;margin-top:8px}
+.plist div{padding:10px 14px;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:13px}
+.plist div.sel{background:#222640;color:var(--ac)}
+#toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:#222640;padding:10px 18px;border-radius:99px;display:none;z-index:9}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+</style></head><body>
+<div id="toast"></div>
+
+<section id="home">
+  <div class="hero"><div class="t">DevSpoof</div><p>Per-app device and GPU spoofing</p>
+    <span class="pill ok" id="st">Checking…</span><span class="pill" id="rt"></span></div>
+  <h2>This device</h2><div class="card" id="sys"></div>
+  <h2>Stats</h2><div class="card"><div class="row"><span>Device profiles</span><b id="cd">0</b></div><div class="row"><span>CPU profiles</span><b id="cc">0</b></div><div class="row"><span>Spoofed apps</span><b id="cp">0</b></div></div>
+</section>
+
+<section id="lib" hidden>
+  <h1>Library</h1>
+  <div class="seg"><button id="tp" class="on">Packages</button><button id="td">Devices</button><button id="tc">CPUs</button><button id="tg">GPUs</button></div>
+  <div class="bar"><input id="q" placeholder="Search…"><button class="btn" id="add">+ Add</button></div>
+  <div id="list"></div>
+</section>
+
+<section id="help" hidden>
+  <h1>Settings</h1>
+  <div class="card">
+    <div class="row"><span>Config folder</span><b>/data/adb/devspoof</b></div>
+    <div class="row"><span>Applying changes</span><b>Force-stop the app, then reopen it</b></div>
+  </div>
+  <h2>Data</h2>
+  <div class="bar"><button class="btn" id="reset">Reset to defaults</button></div>
+</section>
+
+<nav><button data-t="home" class="on">Home</button><button data-t="lib">Library</button><button data-t="help">Settings</button></nav>
+
+<div class="sheet" id="sheet"><div id="sbody"></div></div>
+
+<script>
+const $=s=>document.querySelector(s), CFG='/data/adb/devspoof';
+const DEV=[
+ {id:'rm9p',name:'RedMagic 9 Pro',brand:'nubia',manufacturer:'nubia',model:'NX769J',device:'NX769J',product:'NX769J',hardware:'qcom'},
+ {id:'rog8',name:'ROG Phone 8 Pro',brand:'asus',manufacturer:'asus',model:'ASUS_AI2401_A',device:'AI2401',product:'WW_AI2401',hardware:'qcom'},
+ {id:'s24u',name:'Galaxy S24 Ultra',brand:'samsung',manufacturer:'samsung',model:'SM-S928B',device:'e3q',product:'e3qxxx',hardware:'qcom'},
+ {id:'x14p',name:'Xiaomi 14 Pro',brand:'Xiaomi',manufacturer:'Xiaomi',model:'23116PN5BC',device:'shennong',product:'shennong',hardware:'qcom'}];
+const GPU=[
+ {id:'a830',name:'Adreno 830 (Snapdragon 8 Elite)',renderer:'Adreno (TM) 830',vendor:'Qualcomm'},
+ {id:'a750',name:'Adreno 750 (Snapdragon 8 Gen 3)',renderer:'Adreno (TM) 750',vendor:'Qualcomm'},
+ {id:'a740',name:'Adreno 740 (Snapdragon 8 Gen 2)',renderer:'Adreno (TM) 740',vendor:'Qualcomm'}];
+const CPU=[
+ {id:'sd8e',name:'Snapdragon 8 Elite',hardware:'Qualcomm Technologies, Inc SM8750',soc_model:'SM8750',soc_manufacturer:'QTI',platform:'sun'},
+ {id:'sd8g3',name:'Snapdragon 8 Gen 3',hardware:'Qualcomm Technologies, Inc SM8650',soc_model:'SM8650',soc_manufacturer:'QTI',platform:'pineapple'},
+ {id:'sd8g2',name:'Snapdragon 8 Gen 2',hardware:'Qualcomm Technologies, Inc SM8550',soc_model:'SM8550',soc_manufacturer:'QTI',platform:'kalama'}];
+let S={devices:DEV,cpus:CPU,gpus:GPU,packages:[]}, tab='p', installed=[];
+
+function exec(cmd){return new Promise(r=>{
+  if(typeof ksu==='undefined')return r({code:1,out:'',err:'no ksu'});
+  const cb='c'+Math.random().toString(36).slice(2);
+  window[cb]=(c,o,e)=>{delete window[cb];r({code:c,out:(o||'').trim(),err:e})};
+  ksu.exec(cmd,'{}',cb)})}
+const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2400)}
+
+function tsv(){return S.packages.map(p=>{
+  const d=S.devices.find(x=>x.id===p.device)||{},g=S.gpus.find(x=>x.id===p.gpu)||{},c=S.cpus.find(x=>x.id===p.cpu)||{};
+  return [p.pkg,d.brand,d.manufacturer,d.model,d.device,d.product,d.hardware,g.renderer,g.vendor,c.hardware,c.soc_model,c.soc_manufacturer,c.platform]
+   .map(v=>String(v||'').replace(/[\t\r\n]/g,' ')).join('\t')}).join('\n')+'\n'}
+async function save(){
+  const r=await exec(`mkdir -p ${CFG} && echo ${b64(JSON.stringify(S))} | base64 -d > ${CFG}/config.json && echo ${b64(tsv())} | base64 -d > ${CFG}/spoof.tsv && chmod 644 ${CFG}/*`);
+  toast(r.code===0?'Saved. Force-stop the app to apply.':'Save failed: not running inside a root manager');
+  stats()}
+async function load(){
+  const r=await exec(`cat ${CFG}/config.json 2>/dev/null`);
+  try{const j=JSON.parse(r.out);if(j&&j.packages)S={devices:j.devices||DEV,cpus:j.cpus||CPU,gpus:j.gpus||GPU,packages:j.packages}}catch(e){}
+  stats();render()}
+function stats(){$('#cd').textContent=S.devices.length;$('#cc').textContent=S.cpus.length;$('#cp').textContent=S.packages.length}
+
+async function dash(){
+  const q=async c=>(await exec(c)).out||'n/a';
+  const [a,api,abi,k,rt,gl,z]=await Promise.all([
+   q('getprop ro.build.version.release'),q('getprop ro.build.version.sdk'),q('getprop ro.product.cpu.abilist'),q('uname -r'),
+   q('(/data/adb/ksud -V || magisk -v || apd -V) 2>/dev/null | head -1'),
+   q('dumpsys SurfaceFlinger 2>/dev/null | grep -m1 GLES'),
+   q('ls /data/adb/modules | grep -i zygisk | head -3 | tr "\\n" " "')]);
+  $('#sys').innerHTML=[['Android',`${a} (API ${api})`],['ABI',abi],['Kernel',k],['Root',rt],['GPU',gl],['Zygisk',z]]
+   .map(([x,y])=>`<div class="row"><span>${x}</span><b>${esc(y)}</b></div>`).join('');
+  $('#st').textContent=typeof ksu==='undefined'?'Preview only':'Active';
+  $('#rt').textContent=rt.split(' ')[0]}
+
+function render(){
+  const q=$('#q').value.toLowerCase(), L=$('#list');
+  let h='';
+  if(tab==='p') h=S.packages.filter(p=>p.pkg.includes(q)).map((p,i)=>{
+    const d=S.devices.find(x=>x.id===p.device),g=S.gpus.find(x=>x.id===p.gpu),c=S.cpus.find(x=>x.id===p.cpu);
+    return `<div class="item"><div><div class="n">${esc(p.pkg)}</div><div style="margin-top:6px">${d?`<span class="pill dev">${esc(d.name)}</span>`:''}${c?`<span class="pill ok">${esc(c.name)}</span>`:''}${g?`<span class="pill gpu">${esc(g.name)}</span>`:''}</div></div>
+    <div><button class="x" data-e="${esc(p.pkg)}">✎</button><button class="x" data-d="${esc(p.pkg)}">🗑</button></div></div>`}).join('');
+  else{const arr={d:S.devices,c:S.cpus,g:S.gpus}[tab];
+    h=arr.filter(x=>x.name.toLowerCase().includes(q)).map(x=>`<div class="item"><div><div class="n">${esc(x.name)}</div><div class="s">${tab==='d'?esc(x.brand+' / '+x.model+' / '+x.device):tab==='c'?esc(x.hardware):esc(x.renderer)}</div></div>
+    <div><button class="x" data-ed="${esc(x.id)}">✎</button><button class="x" data-dd="${esc(x.id)}">🗑</button></div></div>`).join('')}
+  L.innerHTML=h||`<div class="empty">${tab==='p'?'No apps yet. Tap Add to pick one.':'Nothing here yet.'}</div>`}
+
+function sheet(html){$('#sbody').innerHTML=html;$('#sheet').classList.add('show')}
+function closeSheet(){$('#sheet').classList.remove('show')}
+const opts=(arr,sel)=>`<option value="">None</option>`+arr.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('');
+
+async function pkgSheet(edit){
+  if(!installed.length){const r=await exec('pm list packages -3 | sed s/package://');installed=r.out.split('\n').filter(Boolean).sort()}
+  const cur=S.packages.find(p=>p.pkg===edit)||{pkg:'',device:'',cpu:'',gpu:''};
+  sheet(`<h1>${edit?'Edit app':'Add app'}</h1>
+   <label>Package name</label><input id="pk" value="${esc(cur.pkg)}" ${edit?'readonly':''} placeholder="com.example.game">
+   ${edit?'':'<div class="plist" id="pl"></div>'}
+   <label>Device profile</label><select id="pd">${opts(S.devices,cur.device)}</select>
+   <label>CPU profile</label><select id="pc">${opts(S.cpus,cur.cpu)}</select>
+   <label>GPU profile</label><select id="pg">${opts(S.gpus,cur.gpu)}</select>
+   <div class="bar" style="margin-top:18px"><button class="btn" id="cx">Cancel</button><button class="btn pri" id="ok" style="flex:1">Save</button></div>`);
+  const draw=()=>{const f=$('#pk').value.toLowerCase();const el=$('#pl');if(!el)return;
+    el.innerHTML=installed.filter(x=>x.includes(f)).slice(0,60).map(x=>`<div data-p="${esc(x)}" class="${x===$('#pk').value?'sel':''}">${esc(x)}</div>`).join('')};
+  draw();$('#pk').oninput=draw;
+  if($('#pl'))$('#pl').onclick=e=>{const p=e.target.dataset.p;if(p){$('#pk').value=p;draw()}};
+  $('#cx').onclick=closeSheet;
+  $('#ok').onclick=()=>{const pkg=$('#pk').value.trim();if(!/^[A-Za-z0-9_.]+$/.test(pkg))return toast('Enter a valid package name');
+    const rec={pkg,device:$('#pd').value,cpu:$('#pc').value,gpu:$('#pg').value},i=S.packages.findIndex(p=>p.pkg===pkg);
+    i<0?S.packages.push(rec):S.packages[i]=rec;closeSheet();render();save()}}
+
+function devSheet(id){
+  const c=S.devices.find(x=>x.id===id)||{name:'',brand:'',manufacturer:'',model:'',device:'',product:'',hardware:'qcom'};
+  const f=['name','brand','manufacturer','model','device','product','hardware'];
+  sheet(`<h1>${id?'Edit device':'Add device'}</h1>`+f.map(k=>`<label>${k}</label><input data-k="${k}" value="${esc(c[k])}">`).join('')+
+   `<div class="bar" style="margin-top:18px"><button class="btn" id="cx">Cancel</button><button class="btn pri" id="ok" style="flex:1">Save</button></div>`);
+  $('#cx').onclick=closeSheet;
+  $('#ok').onclick=()=>{const r={id:id||'c'+Date.now().toString(36)};document.querySelectorAll('[data-k]').forEach(i=>r[i.dataset.k]=i.value.trim());
+    if(!r.name||!r.model)return toast('Name and model are required');
+    const i=S.devices.findIndex(x=>x.id===r.id);i<0?S.devices.push(r):S.devices[i]=r;closeSheet();render();save()}}
+
+function cpuSheet(id){
+  const c=S.cpus.find(x=>x.id===id)||{name:'',hardware:'',soc_model:'',soc_manufacturer:'QTI',platform:''};
+  const f=[['name','Name'],['hardware','/proc/cpuinfo Hardware line'],['soc_model','SoC model (ro.soc.model)'],['soc_manufacturer','SoC manufacturer'],['platform','Board platform (ro.board.platform)']];
+  sheet(`<h1>${id?'Edit CPU':'Add CPU'}</h1>`+f.map(([k,t])=>`<label>${t}</label><input data-k="${k}" value="${esc(c[k])}">`).join('')+
+   `<div class="bar" style="margin-top:18px"><button class="btn" id="cx">Cancel</button><button class="btn pri" id="ok" style="flex:1">Save</button></div>`);
+  $('#cx').onclick=closeSheet;
+  $('#ok').onclick=()=>{const r={id:id||'p'+Date.now().toString(36)};document.querySelectorAll('[data-k]').forEach(i=>r[i.dataset.k]=i.value.trim());
+    if(!r.name||!r.hardware)return toast('Name and Hardware line are required');
+    const i=S.cpus.findIndex(x=>x.id===r.id);i<0?S.cpus.push(r):S.cpus[i]=r;closeSheet();render();save()}}
+
+function gpuSheet(id){
+  const c=S.gpus.find(x=>x.id===id)||{name:'',renderer:'',vendor:'Qualcomm'};
+  sheet(`<h1>${id?'Edit GPU':'Add GPU'}</h1><label>Name</label><input id="gn" value="${esc(c.name)}">
+   <label>GL_RENDERER</label><input id="gr" value="${esc(c.renderer)}"><label>GL_VENDOR</label><input id="gv" value="${esc(c.vendor)}">
+   <div class="bar" style="margin-top:18px"><button class="btn" id="cx">Cancel</button><button class="btn pri" id="ok" style="flex:1">Save</button></div>`);
+  $('#cx').onclick=closeSheet;
+  $('#ok').onclick=()=>{const r={id:id||'g'+Date.now().toString(36),name:$('#gn').value.trim(),renderer:$('#gr').value.trim(),vendor:$('#gv').value.trim()};
+    if(!r.name||!r.renderer)return toast('Name and renderer are required');
+    const i=S.gpus.findIndex(x=>x.id===r.id);i<0?S.gpus.push(r):S.gpus[i]=r;closeSheet();render();save()}}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['home','lib','help'].forEach(s=>$('#'+s).hidden=s!==b.dataset.t)});
+[['tp','p'],['td','d'],['tc','c'],['tg','g']].forEach(([id,t])=>$('#'+id).onclick=()=>{tab=t;
+  ['tp','td','tc','tg'].forEach(x=>$('#'+x).classList.toggle('on',x===id));render()});
+$('#q').oninput=render;
+$('#add').onclick=()=>tab==='p'?pkgSheet():tab==='d'?devSheet():tab==='c'?cpuSheet():gpuSheet();
+$('#list').onclick=e=>{const d=e.target.dataset;
+  if(d.e)pkgSheet(d.e);
+  else if(d.d){S.packages=S.packages.filter(p=>p.pkg!==d.d);render();save()}
+  else if(d.ed)({d:devSheet,c:cpuSheet,g:gpuSheet})[tab](d.ed);
+  else if(d.dd){const [k,f]={d:['devices','device'],c:['cpus','cpu'],g:['gpus','gpu']}[tab];
+    S[k]=S[k].filter(x=>x.id!==d.dd);S.packages.forEach(p=>{if(p[f]===d.dd)p[f]=''});render();save()}};
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+$('#reset').onclick=()=>{S={devices:DEV,cpus:CPU,gpus:GPU,packages:[]};render();save()};
+dash();load();
+</script></body></html>
